@@ -2,8 +2,9 @@ name: rct-watch
 
 on:
   schedule:
-    # Hourly, off the hour to dodge the scheduler's top-of-hour congestion.
-    - cron: "23 * * * *"
+    # Every 10 minutes, off the top of the hour to dodge the scheduler's
+    # top-of-hour congestion (:04, :14, :24, :34, :44, :54).
+    - cron: "4-59/10 * * * *"
   workflow_dispatch:
 
 permissions:

@@ -7,7 +7,7 @@ your laptop is asleep.
 1. **watch.yml + watcher.py** — Almeida Theatre **Golden Boy** returns
 2. **rct-watch.yml + rct.py** — **King's Gallery (Royal Collection Trust)**,
    "Queen Elizabeth II: Her Life in Style" exhibition: 2 tickets, weekday
-   mornings, March–April 2027
+   09:00–13:00 entry slots, February–April 2027
 
 ## The King's Gallery watcher (rct-watch)
 
@@ -23,11 +23,12 @@ POST {gw}/api/Custom/Execute  LWP_PERF_ZONE_AVL(perf_no=…)   # seat statuses
 
 Mornings are sold out months ahead ("due to ongoing high demand" — as of Dec
 2026 only 15:30–16:15 scraps remain on most days), so what rct.py alerts on is
-exactly the rare event: a **weekday entry slot between 09:00 and 12:00 with ≥2
-seats, in Mar–Apr 2027, confirmed "Available"** by the seat-status proc.
+exactly the rare event: a **weekday entry slot between 09:00 and 13:00 with ≥2
+seats, in Feb–Apr 2027, confirmed "Available"** by the seat-status proc.
 
-- **Hourly check** (`rct-watch.yml`, :23 past every hour) — two API calls per
-  check, alert within an hour of a morning return appearing.
+- **Check every 10 minutes** (`rct-watch.yml`, :04/:14/:24/… off the hour) —
+  two API calls per check, alert within ~10 minutes of a morning return
+  appearing.
 - Each perf+slot is alerted at most once per `alertCooldownH` (config, default
   6h); state in `rct-alerted.json` via the Actions cache. The message also
   lists any non-morning slots free that same day, as a bonus.
