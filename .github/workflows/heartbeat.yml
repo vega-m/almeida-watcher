@@ -12,7 +12,7 @@ permissions:
   # GitHub never auto-disables the schedules (60-day inactivity rule).
 
 concurrency:
-  group: almeida-heartbeat
+  group: heartbeat
   cancel-in-progress: true
 
 jobs:
@@ -22,31 +22,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/cache@v4
-        with:
-          path: alerted.json
-          key: heartbeat-${{ github.run_id }}
-          restore-keys: |
-            alerted-
-            heartbeat-
-
+      # Persist "already alerted" across runs so the check-in can tag slots
+      # that were alerted recently. Cooldown lives in rct.py.
       - uses: actions/cache@v4
         with:
           path: rct-alerted.json
           key: heartbeat-rct-${{ github.run_id }}
           restore-keys: |
             rct-alerted-
-
-      - name: Send daily check-in
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GH_TOKEN: ${{ github.token }}
-          ALERT_STATE_FILE: ${{ github.workspace }}/alerted.json
-        run: |
-          WATCH_STATE=$(gh api repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml --jq .state 2>/dev/null || echo unknown)
-          export WATCH_STATE
-          python3 watcher.py --heartbeat
 
       - name: Send King's Gallery check-in
         env:
@@ -63,8 +46,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          STATE=$(gh api repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml --jq .state 2>/dev/null || echo unknown)
-          echo "- $(date -u '+%F %H:%M') UTC beat, watch: $STATE" >> STATUS.md
+          STATE=$(gh api repos/$GITHUB_REPOSITORY/actions/workflows/rct-watch.yml --jq .state 2>/dev/null || echo unknown)
+          echo "- $(date -u '+%F %H:%M') UTC beat, rct-watch: $STATE" >> STATUS.md
           git config user.name "heartbeat-bot"
           git config user.email "actions@github.com"
           git add STATUS.md
