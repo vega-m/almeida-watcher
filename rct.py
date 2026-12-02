@@ -32,6 +32,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 GATEWAY = "https://apigatewayeusecondgen-kutygw2gsq-ew.a.run.app"
 CONFIG_PATH = Path(os.environ.get("RCT_CONFIG", "") or Path(__file__).parent / "config-rct.json")
@@ -40,18 +41,21 @@ UA = (
     "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
 STATE_PRUNE_S = 7 * 24 * 3600
+UK = ZoneInfo("Europe/London")
 DEFAULTS = {
     "title": "Queen Elizabeth II: Her Life in Style — King's Gallery",
     "bookingUrl": "https://tickets.rct.uk/product/11/6996",
     "productionSeasonId": 99895,
     "modeOfSaleId": 11,
-    "startDate": "2027-03-01",
+    "startDate": "2027-02-01",
     "endDate": "2027-04-30",
     "weekdaysOnly": True,
     "slotFrom": "09:00",
-    "slotTo": "12:00",
+    "slotTo": "13:00",
     "minTickets": 2,
     "alertCooldownH": 6,
+    "checkFrom": "08:00",
+    "checkTo": "19:00",
     "messagePrefix": "🎨 King's Gallery — QEII exhibition: 2+ weekday-morning tickets available!",
 }
 
@@ -246,6 +250,15 @@ def gather(cfg):
     return findings, other_summary
 
 
+def outside_check_hours(cfg):
+    """True between checkTo and checkFrom UK time (tickets don't drop at night).
+    The cron fires across a UTC band covering both GMT and BST; this gate is
+    what keeps the real checks pinned to 08:00–19:00 Europe/London."""
+    now = datetime.now(UK)
+    hm = now.strftime("%H:%M")
+    return not (cfg["checkFrom"] <= hm <= cfg["checkTo"]), hm
+
+
 def send_text(cfg, text):
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "")
@@ -292,6 +305,14 @@ def main():
     cfg = load_config()
     args = set(sys.argv[1:])
     path = state_path()
+
+    # Only the scheduled check is time-gated; manual runs (--dry-run,
+    # --test-notify) and the daily heartbeat always execute.
+    if not args & {"--dry-run", "--test-notify", "--heartbeat"}:
+        outside, hm = outside_check_hours(cfg)
+        if outside:
+            print(f"{hm} UK outside {cfg['checkFrom']}–{cfg['checkTo']} check hours; skipping")
+            return 0
 
     if "--test-notify" in args:
         notify(

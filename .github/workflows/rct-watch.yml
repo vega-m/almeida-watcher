@@ -2,9 +2,10 @@ name: rct-watch
 
 on:
   schedule:
-    # Every 10 minutes, off the top of the hour to dodge the scheduler's
-    # top-of-hour congestion (:04, :14, :24, :34, :44, :54).
-    - cron: "4-59/10 * * * *"
+    # Every 10 minutes, off the top of the hour (:04, :14, ...). UTC hours
+    # 7–18 cover 08:00–19:00 UK in both GMT and BST; rct.py additionally
+    # gates on Europe/London time, so real API checks never run at night.
+    - cron: "4-59/10 7-18 * * *"
   workflow_dispatch:
 
 permissions:

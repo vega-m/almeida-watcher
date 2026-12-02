@@ -26,9 +26,10 @@ Mornings are sold out months ahead ("due to ongoing high demand" — as of Dec
 exactly the rare event: a **weekday entry slot between 09:00 and 13:00 with ≥2
 seats, in Feb–Apr 2027, confirmed "Available"** by the seat-status proc.
 
-- **Check every 10 minutes** (`rct-watch.yml`, :04/:14/:24/… off the hour) —
-  two API calls per check, alert within ~10 minutes of a morning return
-  appearing.
+- **Check every 10 minutes** (`rct-watch.yml`, :04/:14/:24/… off the hour),
+  **08:00–19:00 UK only** — the cron fires across a UTC band covering both GMT
+  and BST, and rct.py gates on Europe/London time (DST-safe: BST starts late
+  March 2027, mid-window), so no API calls happen at night.
 - Each perf+slot is alerted at most once per `alertCooldownH` (config, default
   6h); state in `rct-alerted.json` via the Actions cache. The message also
   lists any non-morning slots free that same day, as a bonus.
