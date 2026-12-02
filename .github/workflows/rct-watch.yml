@@ -1,0 +1,37 @@
+name: rct-watch
+
+on:
+  schedule:
+    # Hourly, off the hour to dodge the scheduler's top-of-hour congestion.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rct-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Persist "already alerted" across runs so a churning return that
+      # reappears doesn't re-ping every hour. Cooldown lives in rct.py.
+      - uses: actions/cache@v4
+        with:
+          path: rct-alerted.json
+          key: rct-alerted-${{ github.run_id }}
+          restore-keys: |
+            rct-alerted-
+
+      - name: Check King's Gallery weekday-morning availability
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALERT_STATE_FILE: ${{ github.workspace }}/rct-alerted.json
+        run: python3 rct.py

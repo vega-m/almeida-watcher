@@ -30,6 +30,13 @@ jobs:
             alerted-
             heartbeat-
 
+      - uses: actions/cache@v4
+        with:
+          path: rct-alerted.json
+          key: heartbeat-rct-${{ github.run_id }}
+          restore-keys: |
+            rct-alerted-
+
       - name: Send daily check-in
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -40,6 +47,17 @@ jobs:
           WATCH_STATE=$(gh api repos/$GITHUB_REPOSITORY/actions/workflows/watch.yml --jq .state 2>/dev/null || echo unknown)
           export WATCH_STATE
           python3 watcher.py --heartbeat
+
+      - name: Send King's Gallery check-in
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          ALERT_STATE_FILE: ${{ github.workspace }}/rct-alerted.json
+        run: |
+          RCT_STATE=$(gh api repos/$GITHUB_REPOSITORY/actions/workflows/rct-watch.yml --jq .state 2>/dev/null || echo unknown)
+          export RCT_STATE
+          python3 rct.py --heartbeat
 
       - name: Log to STATUS.md and push
         env:

@@ -1,12 +1,43 @@
 # almeida-watcher
 
-Watches the Almeida Theatre ticketing site for **Golden Boy** returned tickets
-and pushes an instant Telegram alert with the booking link.
+Two ticket watchers living in one repo, both running on GitHub Actions and
+pinging Telegram: nothing needs to run locally, so they keep working while
+your laptop is asleep.
 
-Runs entirely on GitHub Actions — nothing needs to run locally, so it keeps
-working while your laptop is asleep.
+1. **watch.yml + watcher.py** — Almeida Theatre **Golden Boy** returns
+2. **rct-watch.yml + rct.py** — **King's Gallery (Royal Collection Trust)**,
+   "Queen Elizabeth II: Her Life in Style" exhibition: 2 tickets, weekday
+   mornings, March–April 2027
 
-## How it works
+## The King's Gallery watcher (rct-watch)
+
+[tickets.rct.uk](https://tickets.rct.uk/product/11/6996) (Tessitura Next) sits
+on a **public API gateway**. One timed performance per day; its zones are the
+15-minute entry slots of that day, with a live free-seat count:
+
+```
+GET  {gw}/api/TXN/Performances?productionSeasonId=99895
+GET  {gw}/api/TXN/Performances/ZoneAvailabilities?performanceIds=…&modeOfSaleId=11
+POST {gw}/api/Custom/Execute  LWP_PERF_ZONE_AVL(perf_no=…)   # seat statuses
+```
+
+Mornings are sold out months ahead ("due to ongoing high demand" — as of Dec
+2026 only 15:30–16:15 scraps remain on most days), so what rct.py alerts on is
+exactly the rare event: a **weekday entry slot between 09:00 and 12:00 with ≥2
+seats, in Mar–Apr 2027, confirmed "Available"** by the seat-status proc.
+
+- **Hourly check** (`rct-watch.yml`, :23 past every hour) — two API calls per
+  check, alert within an hour of a morning return appearing.
+- Each perf+slot is alerted at most once per `alertCooldownH` (config, default
+  6h); state in `rct-alerted.json` via the Actions cache. The message also
+  lists any non-morning slots free that same day, as a bonus.
+- All requirements are knobs in `config-rct.json` (dates, weekday filter, slot
+  window, min tickets).
+- Stop it: `gh workflow disable rct-watch.yml -R vega-m/almeida-watcher`
+- Local dry run: `python3 rct.py --dry-run` (fetches live, sends nothing)
+- The daily heartbeat now also covers this watcher (`rct.py --heartbeat`).
+
+## How the Almeida watcher works
 
 The ticketing site (TNEW/Tessitura) loads availability from
 `POST https://ticketing.almeida.co.uk/api/products/productionseasons`, which

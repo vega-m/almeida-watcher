@@ -1,0 +1,14 @@
+{
+  "title": "Queen Elizabeth II: Her Life in Style — King's Gallery",
+  "bookingUrl": "https://tickets.rct.uk/product/11/6996",
+  "productionSeasonId": 99895,
+  "modeOfSaleId": 11,
+  "startDate": "2027-03-01",
+  "endDate": "2027-04-30",
+  "weekdaysOnly": true,
+  "slotFrom": "09:00",
+  "slotTo": "12:00",
+  "minTickets": 2,
+  "alertCooldownH": 6,
+  "messagePrefix": "🎨 King's Gallery — QEII exhibition: 2+ weekday-morning tickets available!"
+}
