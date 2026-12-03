@@ -36,4 +36,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALERT_STATE_FILE: ${{ github.workspace }}/rct-alerted.json
-        run: python3 rct.py
+        run: |
+          # exit 1 = checked live, no matching slots (the normal case — keep
+          # the job green so real errors stand out); exit 2 turns it red.
+          python3 rct.py || [ $? -eq 1 ]
